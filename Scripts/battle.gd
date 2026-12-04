@@ -379,7 +379,7 @@ func _timing_check(target: Battler) -> String:
 		for i in 5:
 			diamond.append(Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * radius * 1.4)
 		ring.draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.6))
-		ring.draw_polyline(diamond, Color(1, 1, 1, 0.55), 3.0)
+		#ring.draw_polyline(diamond, Color(1, 1, 1, 0.55), 3.0)
 		ring.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(1, 1, 1, 0.7), 3.0)
 		ring.draw_arc(Vector2.ZERO, radius, target_angle - good_w, target_angle + good_w, 16, Color(1, 0.85, 0.3, 0.5), 10.0)
 		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.92, 0.45), 10.0)
