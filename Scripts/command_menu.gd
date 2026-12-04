@@ -35,6 +35,11 @@ func _ready() -> void:
 	cursor = Label.new()
 	cursor.text = "▼"
 	cursor.add_theme_font_size_override("font_size", 32)
+	
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed and event.button_index == 0:
+		for e in InputMap.action_get_events("ui_cancel"):
+			print("cancel has: ", e.as_text())
 
 func open(a: Battler, living_enemies: Array, living_allies: Array = []) -> void:
 	_clear_skill_buttons()

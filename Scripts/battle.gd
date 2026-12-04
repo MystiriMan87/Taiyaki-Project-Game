@@ -264,13 +264,14 @@ func _attack(attacker: Battler, target: Battler) -> void:
 	if attacker.stats.basic_attack != null:
 		await _use_skill(attacker, attacker.stats.basic_attack, [target], true)
 		return
+	var mult := 1.0
+	if attacker.is_player:
+		mult = TIMING_MULT[await _timing_check(target)]
 	var dmg := maxi(attacker.stats.attack - target.stats.defense / 2, 1)
-	dmg = int(dmg * randf_range(0.9, 1.1))
+	dmg = int(dmg * randf_range(0.9, 1.1) * mult)
 	var dir := -1 if attacker.is_player else 1
 	attacker.position.x += 30 * dir
 	await attacker.play_anim("attack", true)
-	if attacker.is_player:
-		dmg = int(dmg * TIMING_MULT[await _timing_check(target)])
 	_impact(dmg, target)
 	await target.take_damage(dmg)
 	attacker.play_anim("idle")
@@ -385,7 +386,7 @@ func _timing_check(target: Battler) -> String:
 		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.92, 0.45), 10.0)
 		ring.draw_line(Vector2.ZERO, Vector2.from_angle(ang) * (radius + 8.0), Color.WHITE, 5.0)
 		ring.draw_circle(Vector2.from_angle(ang) * radius, 7.0, Color.WHITE)
-		ring.draw_string(ThemeDB.fallback_font, Vector2(-26, 7), "Enter", HORIZONTAL_ALIGNMENT_CENTER, 52, 18))
+		ring.draw_string(ThemeDB.fallback_font, Vector2(-26, 7), "A" if Game.using_pad else "Enter", HORIZONTAL_ALIGNMENT_CENTER, 52, 18))
 	add_child(ring)
 	ring.global_position = target.global_position + Vector2(0, -40)
 	ring.modulate.a = 0.0

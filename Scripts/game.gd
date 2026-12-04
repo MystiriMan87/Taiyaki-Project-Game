@@ -23,6 +23,8 @@ const MAX_PARTY := 3
 var party_level: Dictionary = {}
 var party_xp: Dictionary = {}
 
+var using_pad := false
+
 var reserve: Array[CharacterStats] = []
 var seen: Dictionary = {}
 var _species_cache: Array[CharacterStats] = []
@@ -31,6 +33,7 @@ var flags: Dictionary = {}
 
 
 func _ready() -> void:
+	_setup_joypad()
 	_fx_layer = CanvasLayer.new()
 	_fx_layer.layer = 100
 	add_child(_fx_layer)
@@ -47,6 +50,57 @@ func _ready() -> void:
 		_fx_rect.color = Color.BLACK   # fallback: plain fade if the shader file is missing
 	
 	_build_feed_bar()
+	
+func _setup_joypad() -> void:
+	InputMap.action_erase_events("ui_accept")
+	InputMap.action_erase_events("ui_cancel")
+	for key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		var k := InputEventKey.new()
+		k.physical_keycode = key
+		InputMap.action_add_event("ui_accept", k)
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	InputMap.action_add_event("ui_cancel", esc)
+	for e in InputMap.action_get_events("ui_cancel"):
+		print("ui_cancel event: ", e)
+	
+	var dirs := {
+		"left": [JOY_AXIS_LEFT_X, -1.0, JOY_BUTTON_DPAD_LEFT],
+		"right": [JOY_AXIS_LEFT_X, 1.0, JOY_BUTTON_DPAD_RIGHT],
+		"up": [JOY_AXIS_LEFT_Y, -1.0, JOY_BUTTON_DPAD_UP], 
+		"down": [JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN],
+	}
+	for d in dirs: 
+		for prefix in ["ui_", "move_"]:
+			var action: String = prefix + d
+			if not InputMap.has_action(action):
+				continue
+			var stick := InputEventJoypadMotion.new()
+			stick.axis = dirs[d][0]
+			stick.axis_value = dirs[d][1]
+			var dpad := InputEventJoypadButton.new()
+			dpad.button_index = dirs[d][2]
+			InputMap.action_add_event(action, stick)
+			InputMap.action_add_event(action, dpad)
+			InputMap.action_set_deadzone(action, 0.3)
+			
+	_add_pad_button("ui_accept", JOY_BUTTON_A)
+	_add_pad_button("interact", JOY_BUTTON_A)
+	_add_pad_button("ui_cancel", JOY_BUTTON_B)
+	_add_pad_button("ui_cancel", JOY_BUTTON_START)
+
+func _add_pad_button(action: String, button: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		return
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
+	
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
 	
 	
 func heal_party() -> void:
