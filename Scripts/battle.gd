@@ -6,6 +6,7 @@ signal turn_order_changed(order: Array, next_order: Array)
 signal _recruit_decided(accepted: bool)
 signal _confirm_pressed
 signal begin
+signal _timing_pressed
 
 const BATTLER_SCENE := preload("res://Scenes/battler.tscn")
 const SPEED_JITTER := 0.35
@@ -14,6 +15,12 @@ const SLOT_SPACING := 130.0
 const STAGGER_X := 40.0
 const DEPTH_SCALE := 0.0012
 const GOLD := Color(0.85, 0.7, 0.35)
+
+const SPIN_TIME := 1.1
+const HIT_AT := 0.75
+const PERFECT_WINDOW := 0.07
+const GOOD_WINDOW := 0.18
+const TIMING_MULT := {"perfect": 1.5, "good": 1.2, "miss": 0.8}
 
 @onready var menu = $UI/CommandMenu
 
@@ -25,6 +32,7 @@ var next_order: Array[Battler] = []
 var turn_index := 0
 var intro_targets := {}
 var _shake_tween: Tween
+var _timing_input := false 
 
 # --- Setup ---------------------------------------------------------------
 
@@ -186,6 +194,7 @@ func _party_dead() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
 		_confirm_pressed.emit()
+		_timing_pressed.emit()
 
 # --- Turn order manipulation -----------------------------------------------
 
@@ -260,6 +269,8 @@ func _attack(attacker: Battler, target: Battler) -> void:
 	var dir := -1 if attacker.is_player else 1
 	attacker.position.x += 30 * dir
 	await attacker.play_anim("attack", true)
+	if attacker.is_player:
+		dmg = int(dmg * TIMING_MULT[await _timing_check(target)])
 	_impact(dmg, target)
 	await target.take_damage(dmg)
 	attacker.play_anim("idle")
@@ -294,7 +305,7 @@ func _use_skill(actor: Battler, action: BattleAction, targets: Array, free_cost 
 		await actor.play_anim(action.animation, true)
 		for t in targets:
 			if t.is_alive():
-				_deal(actor, action, t)
+				await _deal(actor, action, t)
 		actor.position.x -= 30 * dir
 		await get_tree().create_timer(0.6).timeout
 
@@ -314,6 +325,8 @@ func _support_cast(actor: Battler, action: BattleAction, targets: Array, hold: f
 
 func _deal(actor: Battler, action: BattleAction, target: Battler) -> void:
 	var d := action.calc_damage(actor.stats, target.stats)
+	if actor.is_player:
+		d = int(d * TIMING_MULT[await _timing_check(target)])
 	_impact(d, target)
 	target.take_damage(d)
 
@@ -346,7 +359,66 @@ func _make_projectile(action: BattleAction) -> Node2D:
 	p.scale = Vector2.ONE * action.projectile_scale
 	p.z_index = 50
 	return p
+	
+func _on_timing_press() -> void:
+	_timing_input = true
 
+func _timing_check(target: Battler) -> String:
+	var start_angle := -PI / 2.0
+	var target_angle := start_angle + TAU * HIT_AT
+	var good_w := GOOD_WINDOW / SPIN_TIME * TAU
+	var perf_w := PERFECT_WINDOW / SPIN_TIME * TAU
+	var radius := 56.0
+
+	var ring := Control.new()
+	ring.z_index = 90
+	ring.set_meta("p", 0.0)
+	ring.draw.connect(func():
+		var ang: float = start_angle + TAU * float(ring.get_meta("p"))
+		var diamond := PackedVector2Array()
+		for i in 5:
+			diamond.append(Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * radius * 1.4)
+		ring.draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.6))
+		ring.draw_polyline(diamond, Color(1, 1, 1, 0.55), 3.0)
+		ring.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(1, 1, 1, 0.7), 3.0)
+		ring.draw_arc(Vector2.ZERO, radius, target_angle - good_w, target_angle + good_w, 16, Color(1, 0.85, 0.3, 0.5), 10.0)
+		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.92, 0.45), 10.0)
+		ring.draw_line(Vector2.ZERO, Vector2.from_angle(ang) * (radius + 8.0), Color.WHITE, 5.0)
+		ring.draw_circle(Vector2.from_angle(ang) * radius, 7.0, Color.WHITE)
+		ring.draw_string(ThemeDB.fallback_font, Vector2(-26, 7), "Enter", HORIZONTAL_ALIGNMENT_CENTER, 52, 18))
+	add_child(ring)
+	ring.global_position = target.global_position + Vector2(0, -40)
+	ring.modulate.a = 0.0
+	create_tween().tween_property(ring, "modulate:a", 1.0, 0.15)
+
+	await get_tree().create_timer(0.25).timeout    # beat before the spin starts
+	_timing_input = false
+	_timing_pressed.connect(_on_timing_press)
+
+	var hit_time := SPIN_TIME * HIT_AT
+	var t := 0.0
+	while t < hit_time + GOOD_WINDOW and not _timing_input:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		ring.set_meta("p", t / SPIN_TIME)
+		ring.queue_redraw()
+	_timing_pressed.disconnect(_on_timing_press)
+
+	var result := "miss"
+	if _timing_input:
+		var off := absf(t - hit_time)
+		if off <= PERFECT_WINDOW:
+			result = "perfect"
+		elif off <= GOOD_WINDOW:
+			result = "good"
+
+	if result == "perfect":
+		_shake(10.0, 0.25)
+		Audio.play("levelup")
+	_callout(target, {"perfect": "Perfect!", "good": "Good", "miss": "Miss"}[result])
+	await get_tree().create_timer(0.2).timeout     # needle stays frozen so you can see where it landed
+	ring.queue_free()
+	return result
 # --- Hit feedback --------------------------------------------------------------
 
 func _impact(dmg: int, target: Battler) -> void:
