@@ -2,6 +2,10 @@ extends Node
 
 const BATTLE_SCENE := preload("res://Scenes/battle.tscn")
 const SWIRL_PATH := "res://Shaders/swirl.gdshader"
+const CRT_SHADER := preload("res://Shaders/crt.gdshader")
+
+var crt_layer: CanvasLayer
+var crt_enabled := true : set = set_crt
 
 var overworld: Node
 var party: Array[CharacterStats] = []
@@ -49,6 +53,10 @@ func _ready() -> void:
 	else:
 		_fx_rect.color = Color.BLACK   # fallback: plain fade if the shader file is missing
 	
+	var cfg := ConfigFile.new()
+	cfg.load("user://settings.cfg")
+	crt_enabled = cfg.get_value("video", "crt", true)
+	_build_crt()
 	_build_feed_bar()
 	
 func _setup_joypad() -> void:
@@ -88,6 +96,24 @@ func _setup_joypad() -> void:
 	_add_pad_button("interact", JOY_BUTTON_A)
 	_add_pad_button("ui_cancel", JOY_BUTTON_B)
 	_add_pad_button("ui_cancel", JOY_BUTTON_START)
+	
+func _build_crt() -> void:
+	crt_layer = CanvasLayer.new()
+	crt_layer.layer = 100
+	var rect := ColorRect.new()
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = CRT_SHADER
+	rect.material = mat
+	crt_layer.add_child(rect)
+	add_child(crt_layer)
+	crt_layer.visible = crt_enabled
+	
+func set_crt(on: bool) -> void:
+	crt_enabled = on
+	if crt_layer:
+		crt_layer.visible = on
 
 func _add_pad_button(action: String, button: JoyButton) -> void:
 	if not InputMap.has_action(action):

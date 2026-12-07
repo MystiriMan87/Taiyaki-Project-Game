@@ -8,11 +8,19 @@ const PATH := "user://settings.cfg"
 @onready var sfx: HSlider = %SfxSlider
 @onready var fullscreen: CheckButton = %FullScreen
 
+var crt: CheckButton
+
 func _ready() -> void:
+	crt = fullscreen.duplicate()
+	crt.text = "CRT Filter"
+	fullscreen.get_parent().add_child(crt)
+	fullscreen.get_parent().move_child(crt, fullscreen.get_index() + 1)
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)
 	music.value = cfg.get_value("audio", "music", 0.8)
 	sfx.value = cfg.get_value("audio", "sfx", 0.8)
+	crt.button_pressed = cfg.get_value("video", "crt", true)
+	crt.toggled.connect(func(_on): _apply())
 	fullscreen.button_pressed = cfg.get_value("video", "fullscreen", false)
 	_apply()
 	music.value_changed.connect(func(_v): _apply())
@@ -30,6 +38,8 @@ func _apply() -> void:
 	cfg.set_value("audio", "sfx", sfx.value)
 	cfg.set_value("video", "fullscreen", fullscreen.button_pressed)
 	cfg.save(PATH)
+	Game.crt_enabled = crt.button_pressed
+	cfg.set_value("video", "crt", crt.button_pressed)
 	
 func open() -> void:
 	show()

@@ -38,6 +38,7 @@ enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addon
 [gui]
 
 theme/custom="uid://cwdcy0433id3d"
+theme/custom_font="uid://d4nv1eq3sfflh"
 
 [input]
 

@@ -365,37 +365,46 @@ func _on_timing_press() -> void:
 	_timing_input = true
 
 func _timing_check(target: Battler) -> String:
+	if not is_instance_valid(target):
+		return "miss"
 	var start_angle := -PI / 2.0
 	var target_angle := start_angle + TAU * HIT_AT
 	var good_w := GOOD_WINDOW / SPIN_TIME * TAU
 	var perf_w := PERFECT_WINDOW / SPIN_TIME * TAU
-	var radius := 56.0
-
+	var radius := 40.0
+	
 	var ring := Control.new()
 	ring.z_index = 90
 	ring.set_meta("p", 0.0)
+	ring.set_meta("c", Color.WHITE)
 	ring.draw.connect(func():
-		var ang: float = start_angle + TAU * float(ring.get_meta("p"))
-		var diamond := PackedVector2Array()
-		for i in 5:
-			diamond.append(Vector2.from_angle(PI / 4.0 + i * PI / 2.0) * radius * 1.4)
-		ring.draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.6))
-		#ring.draw_polyline(diamond, Color(1, 1, 1, 0.55), 3.0)
-		ring.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(1, 1, 1, 0.7), 3.0)
-		ring.draw_arc(Vector2.ZERO, radius, target_angle - good_w, target_angle + good_w, 16, Color(1, 0.85, 0.3, 0.5), 10.0)
-		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.92, 0.45), 10.0)
-		ring.draw_line(Vector2.ZERO, Vector2.from_angle(ang) * (radius + 8.0), Color.WHITE, 5.0)
-		ring.draw_circle(Vector2.from_angle(ang) * radius, 7.0, Color.WHITE)
-		ring.draw_string(ThemeDB.fallback_font, Vector2(-26, 7), "A" if Game.using_pad else "Enter", HORIZONTAL_ALIGNMENT_CENTER, 52, 18))
+		var p: float = ring.get_meta("p")
+		var c: Color = ring.get_meta("c")
+		var ang: float = start_angle + TAU * p
+		var dir := Vector2.from_angle(ang)
+		ring.draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.3))
+		ring.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(1, 1, 1, 0.35), 2.0, true)
+		ring.draw_arc(Vector2.ZERO, radius, target_angle - good_w, target_angle + good_w, 16, Color(1, 0.85, 0.3, 0.55), 5.0, true)
+		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.95, 0.6), 7.0, true)
+		if p > 0.0:
+			for i in 8:
+				ring.draw_arc(Vector2.ZERO, radius, ang - 0.08 * (i + 1), ang - 0.08 * i, 4, Color(c, 0.4 * (1.0 - i / 8.0)), 3.0, true)
+		ring.draw_line(dir * radius * 0.55, dir * (radius + 4.0), c, 2.0, true)
+		ring.draw_circle(dir * radius, 3.5, c)
+		var key := "A" if Game.using_pad else "Enter"
+		ring.draw_string(ThemeDB.fallback_font, Vector2(-24, 5), key, HORIZONTAL_ALIGNMENT_CENTER, 48, 14, Color(1, 1, 1, 0.8)))
 	add_child(ring)
 	ring.global_position = target.global_position + Vector2(0, -40)
 	ring.modulate.a = 0.0
-	create_tween().tween_property(ring, "modulate:a", 1.0, 0.15)
-
-	await get_tree().create_timer(0.25).timeout    # beat before the spin starts
+	ring.scale = Vector2.ONE * 0.6
+	var pop := create_tween().set_parallel()
+	pop.tween_property(ring, "modulate:a", 1.0, 0.15)
+	pop.tween_property(ring, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	
+	await get_tree().create_timer(0.25).timeout
 	_timing_input = false
 	_timing_pressed.connect(_on_timing_press)
-
+	
 	var hit_time := SPIN_TIME * HIT_AT
 	var t := 0.0
 	while t < hit_time + GOOD_WINDOW and not _timing_input:
@@ -404,7 +413,7 @@ func _timing_check(target: Battler) -> String:
 		ring.set_meta("p", t / SPIN_TIME)
 		ring.queue_redraw()
 	_timing_pressed.disconnect(_on_timing_press)
-
+	
 	var result := "miss"
 	if _timing_input:
 		var off := absf(t - hit_time)
@@ -412,14 +421,22 @@ func _timing_check(target: Battler) -> String:
 			result = "perfect"
 		elif off <= GOOD_WINDOW:
 			result = "good"
-
+			
+	ring.set_meta("c", {"perfect": Color(1, 0.9, 0.4), "good": Color.WHITE, "miss": Color(1, 0.4, 0.4)}[result])
+	ring.queue_redraw()
 	if result == "perfect":
 		_shake(10.0, 0.25)
 		Audio.play("levelup")
+		ring.scale = Vector2.ONE * 1.25
 	_callout(target, {"perfect": "Perfect!", "good": "Good", "miss": "Miss"}[result])
-	await get_tree().create_timer(0.2).timeout     # needle stays frozen so you can see where it landed
-	ring.queue_free()
+	await get_tree().create_timer(0.2).timeout
+	
+	var out := create_tween().set_parallel()
+	out.tween_property(ring, "modulate:a", 0.0, 0.15)
+	out.tween_property(ring, "scale", Vector2.ONE * 1.4, 0.15)
+	out.chain().tween_callback(ring.queue_free)
 	return result
+	
 # --- Hit feedback --------------------------------------------------------------
 
 func _impact(dmg: int, target: Battler) -> void:
