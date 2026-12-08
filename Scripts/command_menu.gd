@@ -8,7 +8,7 @@ var target_index := 0
 var targeting := false
 var in_skills := false
 var pending_action: BattleAction = null
-var cursor: Label
+var cursor: Polygon2D
 var mp_label: Label
 var skills_button: Button
 var skill_buttons: Array[Button] = []
@@ -32,9 +32,11 @@ func _ready() -> void:
 	skills_button.pressed.connect(_on_skills)
 	$DefendButton.pressed.connect(func(): _finish(["defend", null]))
 
-	cursor = Label.new()
-	cursor.text = "▼"
-	cursor.add_theme_font_size_override("font_size", 32)
+	cursor = Polygon2D.new()
+	cursor.polygon = PackedVector2Array([Vector2(-10, 0), Vector2(10, 0), Vector2(0, 14)])
+	cursor.color = Color(1, 1, 1)
+	cursor.z_index = 10
+	
 	
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and event.pressed and event.button_index == 0:
@@ -176,8 +178,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_cursor() -> void:
 	_clear_cursor()
 	target_pool[target_index].add_child(cursor)
-	cursor.position = Vector2(-12, -90)
-
+	cursor.position = Vector2(0, -80)
+	
 func _clear_cursor() -> void:
 	if cursor.get_parent():
 		cursor.get_parent().remove_child(cursor)

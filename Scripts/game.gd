@@ -145,12 +145,14 @@ func set_crack(level: float, flash := true) -> void:
 	if crack <= 0.0:
 		_crack_mat.set_shader_parameter("crack_origin", Vector2(randf_range(0.3, 0.7), randf_range(0.3, 0.7)))
 	var worse := level > crack
+	var delta := level - crack
 	crack = level
 	if _crack_tween:
 		_crack_tween.kill()
 	_crack_tween = create_tween().set_parallel()
 	_crack_tween.tween_property(_crack_mat, "shader_parameter/crack", crack, 0.3)
 	if worse and flash:
+		shake_screen(clampf(0.012 + delta * 0.1, 0.012, 0.04), 0.4)
 		_crack_mat.set_shader_parameter("crack_flash", 1.0)
 		_crack_tween.tween_property(_crack_mat, "shader_parameter/crack_flash", 0.0, 0.25)
 		
@@ -163,6 +165,15 @@ func sync_crack() -> void:
 	var h: CharacterStats = party[0]
 	set_crack(crack_for(party_hp.get(h, h.max_hp), h.max_hp), false)
 
+func shake_screen(strength := 0.01, time := 0.3) -> void:
+	if _crack_mat == null:
+		return
+	var tw := create_tween()
+	tw.tween_method(func(t: float):
+		var s := strength * (1.0 - t)
+		_crack_mat.set_shader_parameter("shake", Vector2(randf_range(-s, s), randf_range(-s, s))), 0.0, 1.0, time)
+	tw.tween_callback(func(): _crack_mat.set_shader_parameter("shake", Vector2.ZERO))
+	
 
 func set_crt(on: bool) -> void:
 	crt_enabled = on

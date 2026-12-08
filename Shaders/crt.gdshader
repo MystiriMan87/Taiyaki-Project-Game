@@ -13,7 +13,7 @@ uniform float crack_flash : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 crack_origin = vec2(0.5, 0.5);
 uniform sampler2D crack_tex : filter_nearest, repeat_disable;
 uniform float crack_span = 2.8;   // how much screen the texture covers (bigger = thinner cracks)
-
+uniform vec2 shake = vec2(0.0);
 
 
 
@@ -24,6 +24,7 @@ void fragment() {
 	vec2 c = SCREEN_UV * 2.0 - 1.0;
 	c *= (1.0 + curvature * dot(c, c)) / (1.0 + curvature);
 	vec2 uv = c * 0.5 + 0.5;
+	uv += shake;
 	
 	float line = 0.0;
 	float hl = 0.0;
@@ -63,3 +64,4 @@ void fragment() {
 		COLOR = vec4(col, 1.0);
 	}
 }
+	
