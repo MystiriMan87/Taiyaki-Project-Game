@@ -6,6 +6,9 @@ const CRT_SHADER := preload("res://Shaders/crt.gdshader")
 
 var crt_layer: CanvasLayer
 var crt_enabled := true : set = set_crt
+var crack := 0.0
+var _crack_mat: ShaderMaterial
+var _crack_tween: Tween
 
 var overworld: Node
 var party: Array[CharacterStats] = []
@@ -105,11 +108,62 @@ func _build_crt() -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = CRT_SHADER
+	_crack_mat = mat 
+	mat.set_shader_parameter("crack", 0.0)
+	mat.set_shader_parameter("crack_flash", 0.0)
+	mat.set_shader_parameter("crack_origin", Vector2(0.5, 0.5))
+	mat.set_shader_parameter("crack_tex", _make_crack_texture())
 	rect.material = mat
 	crt_layer.add_child(rect)
 	add_child(crt_layer)
 	crt_layer.visible = crt_enabled
 	
+func _make_crack_texture() -> ImageTexture:
+	var img := Image.create(1024, 1024, false, Image.FORMAT_L8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 7:  
+		_crack_branch(img, Vector2(512, 512), TAU * i / 7.0 + rng.randf_range(-0.35, 0.35), 0, rng)
+	return ImageTexture.create_from_image(img)
+
+func _crack_branch(img: Image, pos: Vector2, ang: float, depth: int, rng: RandomNumberGenerator) -> void:
+	for step in 256 / (depth + 1):
+		if rng.randf() < 0.04:                      
+			ang += rng.randf_range(-0.5, 0.5)
+		ang += rng.randf_range(-0.04, 0.04)         
+		pos += Vector2.from_angle(ang) * 2.0
+		if pos.x < 2 or pos.y < 2 or pos.x > 1021 or pos.y > 1021:
+			return
+		img.fill_rect(Rect2i(Vector2i(pos), Vector2i(2, 2)), Color.WHITE)
+		if depth < 1 and rng.randf() < 0.012:       
+			_crack_branch(img, pos, ang + rng.randf_range(0.5, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0), depth + 1, rng)
+	
+func set_crack(level: float, flash := true) -> void:
+	level = clampf(level, 0.0, 1.0)
+	if _crack_mat == null or is_equal_approx(level, crack):
+		return
+	if crack <= 0.0:
+		_crack_mat.set_shader_parameter("crack_origin", Vector2(randf_range(0.3, 0.7), randf_range(0.3, 0.7)))
+	var worse := level > crack
+	crack = level
+	if _crack_tween:
+		_crack_tween.kill()
+	_crack_tween = create_tween().set_parallel()
+	_crack_tween.tween_property(_crack_mat, "shader_parameter/crack", crack, 0.3)
+	if worse and flash:
+		_crack_mat.set_shader_parameter("crack_flash", 1.0)
+		_crack_tween.tween_property(_crack_mat, "shader_parameter/crack_flash", 0.0, 0.25)
+		
+func crack_for(hp: float, max_hp: float) -> float:
+	return pow(1.0 - hp / max_hp, 2.0) * 0.9   
+
+func sync_crack() -> void:
+	if party.is_empty():
+		return
+	var h: CharacterStats = party[0]
+	set_crack(crack_for(party_hp.get(h, h.max_hp), h.max_hp), false)
+
+
 func set_crt(on: bool) -> void:
 	crt_enabled = on
 	if crt_layer:
@@ -123,6 +177,7 @@ func _add_pad_button(action: String, button: JoyButton) -> void:
 	InputMap.action_add_event(action, ev)
 	
 func _input(event: InputEvent) -> void:
+	
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		using_pad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
@@ -132,6 +187,7 @@ func _input(event: InputEvent) -> void:
 func heal_party() -> void:
 	party_hp.clear()
 	party_mp.clear()
+	sync_crack()
 	
 func remove_member(s: CharacterStats) -> void:
 	party.erase(s)
@@ -177,6 +233,7 @@ func _on_battle_finished(won: bool, battle: Node) -> void:
 	else:
 		pending_defeated = null
 		party_hp.clear()
+		sync_crack()
 		party_mp.clear()
 		get_tree().reload_current_scene()
 	await _transition(1.0, 0.0, 0.6)

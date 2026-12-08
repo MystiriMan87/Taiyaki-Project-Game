@@ -440,6 +440,8 @@ func _timing_check(target: Battler) -> String:
 # --- Hit feedback --------------------------------------------------------------
 
 func _impact(dmg: int, target: Battler) -> void:
+	if target.stats == Game.party[0]:
+		Game.set_crack(Game.crack_for(maxi(target.hp - dmg, 0), target.stats.max_hp))
 	var heavy: float = clampf(float(dmg) / float(maxi(target.stats.max_hp, 1)) * 4.0, 0.0, 1.0)
 	_shake(4.0 + heavy * 10.0, 0.18 + heavy * 0.12)
 	if heavy > 0.5:
@@ -562,6 +564,7 @@ func _end_battle(won: bool) -> void:
 		await _try_recruit()
 	else:
 		await get_tree().create_timer(1.8).timeout
+	Game.sync_crack()
 	finished.emit(won)
 
 func _build_member_row(r: Dictionary) -> Dictionary:
