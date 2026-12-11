@@ -17,6 +17,8 @@ var party_mp: Dictionary = {}
 var pending_defeated: Node = null
 var _transitioning := false
 
+var booted := false
+
 var _fx_layer: CanvasLayer
 var _fx_rect: ColorRect
 var _swirl_mat: ShaderMaterial
@@ -109,6 +111,7 @@ func _build_crt() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = CRT_SHADER
 	_crack_mat = mat 
+	mat.set_shader_parameter("crack_visible", 0.0)
 	mat.set_shader_parameter("crack", 0.0)
 	mat.set_shader_parameter("crack_flash", 0.0)
 	mat.set_shader_parameter("crack_origin", Vector2(0.5, 0.5))
@@ -117,6 +120,10 @@ func _build_crt() -> void:
 	crt_layer.add_child(rect)
 	add_child(crt_layer)
 	crt_layer.visible = crt_enabled
+	
+func show_cracks(on: bool) -> void:
+	if _crack_mat:
+		create_tween().tween_property(_crack_mat, "shader_parameter/crack_visible", 1.0 if on else 0.0, 0.3)
 	
 func _make_crack_texture() -> ImageTexture:
 	var img := Image.create(1024, 1024, false, Image.FORMAT_L8)
@@ -138,6 +145,12 @@ func _crack_branch(img: Image, pos: Vector2, ang: float, depth: int, rng: Random
 		if depth < 1 and rng.randf() < 0.012:       
 			_crack_branch(img, pos, ang + rng.randf_range(0.5, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0), depth + 1, rng)
 	
+func crt_power_on() -> void:
+	if _crack_mat == null:
+		return
+	_crack_mat.set_shader_parameter("power_on", 0.0)
+	create_tween().tween_property(_crack_mat, "shader_parameter/power_on", 1.0, 0.7).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
 func set_crack(level: float, flash := true) -> void:
 	level = clampf(level, 0.0, 1.0)
 	if _crack_mat == null or is_equal_approx(level, crack):

@@ -19,6 +19,7 @@ func _ready() -> void:
 	add_child(dialogue_box)
 	pause_menu = preload("res://Scenes/PauseMenu.tscn").instantiate()
 	add_child(pause_menu)
+	Game.show_cracks(true)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or Game._transitioning or dialogue_box.active:

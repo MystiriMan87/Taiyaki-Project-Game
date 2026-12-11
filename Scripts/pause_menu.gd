@@ -11,6 +11,7 @@ func _ready() -> void:
 	%Settings.pressed.connect(_show_settings)
 	%QuitToMenu.pressed.connect(_quit_to_menu)
 	settings_menu.closed.connect(_show_buttons)
+	Game.show_cracks(false)
 
 func open() -> void:
 	show()
