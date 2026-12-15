@@ -20,7 +20,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.12029015, 0.26648182, 0.21956459, 1)
+color = Color(0.409126, 0.033449966, 0.105728224, 1)
 
 [node name="Title" type="Label" parent="." unique_id=1683203042]
 layout_mode = 1

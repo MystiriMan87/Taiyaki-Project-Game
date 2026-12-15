@@ -8,6 +8,8 @@ const BASE_BORDER := Color(0.1, 0.1, 0.1)
 const ACTIVE_BORDER := Game.BONE
 const GHOST_ALPHA := 0.3
 
+var _crop_cache := {}
+
 var order: Array = []
 var slots: Dictionary = {}
 var ghosts: Array = []
@@ -16,6 +18,19 @@ var active: Battler = null
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 10)
+	
+func _cropped(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	if _crop_cache.has(tex):
+		return _crop_cache[tex]
+	var img := tex.get_image()
+	var r := img.get_used_rect()
+	var out: Texture2D = tex
+	if r.size != Vector2i.ZERO:
+		out = ImageTexture.create_from_image(img.get_region(r))
+	_crop_cache[tex] = out
+	return out
 	
 func show_order(new_order: Array, next_order: Array) -> void:
 	for c in get_children():
@@ -92,8 +107,14 @@ func _make_slot(b: Battler) -> Control:
 	panel.add_theme_stylebox_override("panel", style)
 	root.add_child(panel)
 	
+	var tex: Texture2D = b.stats.texture
+	var frames: SpriteFrames = b.stats.sprite_frames
+	if frames and frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
+		tex = frames.get_frame_texture("idle", 0)
+		
+	
 	var icon := TextureRect.new()
-	icon.texture = b.get_icon()
+	icon.texture = _cropped(tex)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
