@@ -29,7 +29,7 @@ func _init() -> void:
 	panel = PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.1, 0.13, 0.2, 0.96)
-	style.border_color = Color(0.85, 0.7, 0.35)
+	style.border_color = Game.ACCENT
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(16)
@@ -57,7 +57,7 @@ func _init() -> void:
 
 	name_label = Label.new()
 	name_label.add_theme_font_size_override("font_size", 24)
-	name_label.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	name_label.add_theme_color_override("font_color", Game.BONE)
 	col.add_child(name_label)
 
 	text_label = Label.new()
@@ -69,7 +69,7 @@ func _init() -> void:
 	arrow = Label.new()
 	arrow.text = "▼"
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	arrow.modulate = Color(1, 0.9, 0.5)
+	arrow.modulate = Game.BONE
 	col.add_child(arrow)
 	
 	buttons = HBoxContainer.new()

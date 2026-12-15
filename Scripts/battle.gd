@@ -14,7 +14,7 @@ const GROUND_Y := 400.0
 const SLOT_SPACING := 130.0
 const STAGGER_X := 40.0
 const DEPTH_SCALE := 0.0012
-const GOLD := Color(0.85, 0.7, 0.35)
+const GOLD := Game.ACCENT
 
 const SPIN_TIME := 0.8
 const HIT_AT := 0.75
@@ -440,7 +440,7 @@ func _timing_check(target: Battler, dodge := false) -> String:
 		if off <= perf_win:
 			result = "perfect"
 			
-	ring.set_meta("c", Color(1, 0.9, 0.4) if result == "perfect" else Color(1, 0.4, 0.4))
+	ring.set_meta("c", Game.BONE if result == "perfect" else Color(1, 0.4, 0.4))
 	ring.queue_redraw()
 	if result == "perfect" and not dodge:
 		_shake(10.0, 0.25)
@@ -497,7 +497,7 @@ func _hit_stop(time := 0.05) -> void:
 
 func _callout(actor: Battler, text: String) -> void:
 	var label := _result_label(text, 30)
-	label.add_theme_color_override("font_color", Color(1, 0.9, 0.4))
+	label.add_theme_color_override("font_color", Game.BONE)
 	label.add_theme_constant_override("outline_size", 8)
 	label.z_index = 100
 	label.modulate.a = 0.0
@@ -562,7 +562,7 @@ func _end_battle(won: bool) -> void:
 	panel.add_child(col)
 
 	var title := _result_label("Victory!" if won else "Defeat...", 54)
-	title.add_theme_color_override("font_color", Color(1, 0.88, 0.45) if won else Color(0.85, 0.5, 0.5))
+	title.add_theme_color_override("font_color", Game.BONE if won else Color(0.85, 0.5, 0.5))
 	col.add_child(title)
 
 	var bars: Array = []
@@ -616,7 +616,7 @@ func _build_member_row(r: Dictionary) -> Dictionary:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 14)
-	bar.add_theme_stylebox_override("fill", _flat(Color(0.95, 0.8, 0.3), 4))
+	bar.add_theme_stylebox_override("fill", _flat(Game.ACCENT, 4))
 	bar.add_theme_stylebox_override("background", _flat(Color(0.05, 0.06, 0.1), 4))
 	bar.max_value = Game.xp_to_next(r["lvl_before"])
 	bar.value = r["xp_before"]
@@ -704,7 +704,7 @@ func _recruit_dialog(s: CharacterStats) -> bool:
 	var name_label := Label.new()
 	name_label.text = s.display_name
 	name_label.add_theme_font_size_override("font_size", 24)
-	name_label.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	name_label.add_theme_color_override("font_color", Game.BONE)
 	col.add_child(name_label)
 
 	var line := Label.new()
@@ -758,7 +758,7 @@ func _flat(color: Color, radius: int) -> StyleBoxFlat:
 	return s
 
 func _panel_style() -> StyleBoxFlat:
-	var s := _flat(Color(0.09, 0.11, 0.18, 0.97), 10)
+	var s := _flat(Game.PANEL, 10)
 	s.border_color = GOLD
 	s.set_border_width_all(3)
 	s.set_content_margin_all(24)

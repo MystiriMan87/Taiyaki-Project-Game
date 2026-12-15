@@ -119,8 +119,8 @@ func _offer_menu() -> void:
 	layer.layer = 55
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.11, 0.18, 0.97)
-	style.border_color = Color(0.85, 0.7, 0.35)
+	style.bg_color = Game.PANEL
+	style.border_color = Game.ACCENT
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(20)

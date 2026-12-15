@@ -20,8 +20,8 @@ func _init() -> void:
 
 	panel = PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.13, 0.2, 0.96)
-	style.border_color = Color(0.85, 0.7, 0.35)
+	style.bg_color = Game.PANEL
+	style.border_color = Game.ACCENT
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(8)
 	style.set_content_margin_all(20)
@@ -75,7 +75,7 @@ func _refresh() -> void:
 func _make_card(s: CharacterStats) -> Control:
 	var card := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.2, 0.3)
+	style.bg_color = Game.PANEL
 	style.border_color = Color(0.4, 0.5, 0.7)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)

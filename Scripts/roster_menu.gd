@@ -23,7 +23,7 @@ func _init() -> void:
 	add_child(center)
 	
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _style(Color(0.1, 0.13, 0.2, 0.97), Color(0.85, 0.7, 0.35), 3, 20))
+	panel.add_theme_stylebox_override("panel", _style(Game.PANEL, Game.ACCENT, 3, 20))
 	center.add_child(panel)
 	
 	var root := VBoxContainer.new()
@@ -214,7 +214,7 @@ func _merge_button(m: CharacterStats) -> Button:
 	var t: CharacterStats = m.evolves_into
 	var b := _base_button(t, "Result:\n" + _member_detail(t))
 	b.text = "Merge %d× %s -> %s" % [m.evolve_count, m.display_name, t.display_name]
-	b.modulate = Color(1.0, 0.9, 0.5)
+	b.modulate = Game.BONE
 	b.pressed.connect(_on_merge.bind(m.display_name))
 	return b
 

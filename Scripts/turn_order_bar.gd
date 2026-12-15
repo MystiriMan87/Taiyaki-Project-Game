@@ -5,7 +5,7 @@ const SLOT_SIZE := Vector2(56, 56)
 const PARTY_COLOR := Color(0.15, 0.25, 0.5, 0.9)
 const ENEMY_COLOR := Color(0.5, 0.15, 0.15, 0.9)
 const BASE_BORDER := Color(0.1, 0.1, 0.1)
-const ACTIVE_BORDER := Color(1.0, 0.85, 0.2)
+const ACTIVE_BORDER := Game.BONE
 const GHOST_ALPHA := 0.3
 
 var order: Array = []

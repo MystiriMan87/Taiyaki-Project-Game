@@ -74,8 +74,8 @@ func _style_buttons() -> void:
 		var base: String = b.text
 		b.flat = true
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		b.add_theme_color_override("font_color", Color(0.65, 0.7, 0.7))
-		b.add_theme_color_override("font_focus_color", Color(1, 0.9, 0.5))
+		b.add_theme_color_override("font_color", Color(0.6, 0.55, 0.52))
+		b.add_theme_color_override("font_focus_color", Game.BONE)
 		b.focus_entered.connect(func(): b.text = "> " + base)
 		b.focus_exited.connect(func(): b.text = base)
 		
@@ -103,5 +103,5 @@ func _build_texts() -> void:
 	foot.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	
 	var pulse := create_tween().set_loops()
-	pulse.tween_property($Title, "self_modulate", Color(1, 0.85, 0.4), 1.2)
+	pulse.tween_property($Title, "self_modulate", Game.HILITE, 1.2)
 	pulse.tween_property($Title, "self_modulate", Color.WHITE, 1.2)

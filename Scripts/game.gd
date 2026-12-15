@@ -4,6 +4,11 @@ const BATTLE_SCENE := preload("res://Scenes/battle.tscn")
 const SWIRL_PATH := "res://Shaders/swirl.gdshader"
 const CRT_SHADER := preload("res://Shaders/crt.gdshader")
 
+const PANEL := Color(0.10, 0.07, 0.08, 0.97)
+const ACCENT := Color(0.72, 0.16, 0.20)
+const HILITE := Color(0.86, 0.35, 0.30)
+const BONE := Color(0.93, 0.89, 0.80)
+
 var crt_layer: CanvasLayer
 var crt_enabled := true : set = set_crt
 var crack := 0.0
@@ -425,10 +430,10 @@ func _build_feed_bar() -> void:
 	_feed_bar.custom_minimum_size = Vector2(360, 18)
 	_feed_bar.show_percentage = false
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.7, 0.35)
+	fill.bg_color = ACCENT
 	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.09, 0.11, 0.18, 0.95)
-	back.border_color = Color(0.85, 0.7, 0.35)
+	back.bg_color = PANEL
+	back.border_color = ACCENT
 	back.set_border_width_all(2)
 	_feed_bar.add_theme_stylebox_override("fill", fill)
 	_feed_bar.add_theme_stylebox_override("background", back)
