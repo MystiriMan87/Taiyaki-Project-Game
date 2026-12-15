@@ -102,6 +102,13 @@ func _setup_joypad() -> void:
 			InputMap.action_add_event(action, dpad)
 			InputMap.action_set_deadzone(action, 0.3)
 			
+	if not InputMap.has_action("sprint"):
+		InputMap.add_action("sprint")
+		var shift := InputEventKey.new()
+		shift.physical_keycode = KEY_SHIFT
+		InputMap.action_add_event("sprint", shift)
+	_add_pad_button("sprint", JOY_BUTTON_B)
+			
 	_add_pad_button("ui_accept", JOY_BUTTON_A)
 	_add_pad_button("interact", JOY_BUTTON_A)
 	_add_pad_button("ui_cancel", JOY_BUTTON_B)

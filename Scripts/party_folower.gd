@@ -32,6 +32,7 @@ func _physics_process(_delta: float) -> void:
 	global_position = trail[i]
 	var move: Vector2 = global_position - last_pos
 	last_pos = global_position
+	sprite.speed_scale = leader.sprite.speed_scale
 	_update_animation(move)
 	
 func _update_animation(move: Vector2) -> void:
