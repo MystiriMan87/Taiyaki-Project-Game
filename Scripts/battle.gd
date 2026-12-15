@@ -16,11 +16,10 @@ const STAGGER_X := 40.0
 const DEPTH_SCALE := 0.0012
 const GOLD := Color(0.85, 0.7, 0.35)
 
-const SPIN_TIME := 1.1
+const SPIN_TIME := 0.8
 const HIT_AT := 0.75
-const PERFECT_WINDOW := 0.07
-const GOOD_WINDOW := 0.18
-const TIMING_MULT := {"perfect": 1.5, "good": 1.2, "miss": 0.8}
+const PERFECT_WINDOW := 0.045
+const TIMING_MULT := {"perfect": 1.5, "miss": 0.8}
 
 @onready var menu = $UI/CommandMenu
 
@@ -264,6 +263,9 @@ func _attack(attacker: Battler, target: Battler) -> void:
 	if attacker.stats.basic_attack != null:
 		await _use_skill(attacker, attacker.stats.basic_attack, [target], true)
 		return
+	var dodged := false
+	if not attacker.is_player:
+		dodged = await _dodge_check(target)
 	var mult := 1.0
 	if attacker.is_player:
 		mult = TIMING_MULT[await _timing_check(target)]
@@ -272,8 +274,11 @@ func _attack(attacker: Battler, target: Battler) -> void:
 	var dir := -1 if attacker.is_player else 1
 	attacker.position.x += 30 * dir
 	await attacker.play_anim("attack", true)
-	_impact(dmg, target)
-	await target.take_damage(dmg)
+	if dodged:
+		await _dodge_hop(target)
+	else:
+		_impact(dmg, target)
+		await target.take_damage(dmg)
 	attacker.play_anim("idle")
 	attacker.position.x -= 30 * dir
 	await get_tree().create_timer(0.3).timeout
@@ -293,12 +298,22 @@ func _use_skill(actor: Battler, action: BattleAction, targets: Array, free_cost 
 			await _support_cast(actor, action, targets, 0.9, func(t): _apply_turn_effect(action, t))
 			return
 
+	var living := targets.filter(func(t): return t.is_alive())
+	if living.is_empty():
+		return
+	var mult := 1.0
+	var dodged := false
+	if actor.is_player:
+		mult = TIMING_MULT[await _timing_check(living[0])]
+	else:
+		dodged = await _dodge_check(living[0])
+
 	if action.projectile_frames != null or action.projectile_texture != null:
 		actor.play_anim(action.animation)
 		await get_tree().create_timer(action.release_delay).timeout
 		for t in targets:
 			if t.is_alive():
-				_fly_and_hit(actor, action, t)
+				_fly_and_hit(actor, action, t, mult, dodged)
 		await get_tree().create_timer(action.projectile_time + 0.35).timeout
 	else:
 		var dir := -1 if actor.is_player else 1
@@ -306,7 +321,7 @@ func _use_skill(actor: Battler, action: BattleAction, targets: Array, free_cost 
 		await actor.play_anim(action.animation, true)
 		for t in targets:
 			if t.is_alive():
-				await _deal(actor, action, t)
+				await _deal(actor, action, t, mult, dodged)
 		actor.position.x -= 30 * dir
 		await get_tree().create_timer(0.6).timeout
 
@@ -324,14 +339,15 @@ func _support_cast(actor: Battler, action: BattleAction, targets: Array, hold: f
 	await get_tree().create_timer(hold).timeout
 	actor.play_anim("defend" if actor.defending else "idle")
 
-func _deal(actor: Battler, action: BattleAction, target: Battler) -> void:
-	var d := action.calc_damage(actor.stats, target.stats)
-	if actor.is_player:
-		d = int(d * TIMING_MULT[await _timing_check(target)])
+func _deal(actor: Battler, action: BattleAction, target: Battler, mult := 1.0, dodged := false) -> void:
+	if dodged:
+		await _dodge_hop(target)
+		return
+	var d := int(action.calc_damage(actor.stats, target.stats) * mult)
 	_impact(d, target)
 	target.take_damage(d)
 
-func _fly_and_hit(actor: Battler, action: BattleAction, target: Battler) -> void:
+func _fly_and_hit(actor: Battler, action: BattleAction, target: Battler, mult := 1.0, dodged := false) -> void:
 	var p := _make_projectile(action)
 	add_child(p)
 	var facing := -1.0 if actor.is_player else 1.0
@@ -344,7 +360,7 @@ func _fly_and_hit(actor: Battler, action: BattleAction, target: Battler) -> void
 	await tw.finished
 	p.queue_free()
 	if target.is_alive():
-		_deal(actor, action, target)
+		_deal(actor, action, target, mult, dodged)
 
 func _make_projectile(action: BattleAction) -> Node2D:
 	var p: Node2D
@@ -364,13 +380,16 @@ func _make_projectile(action: BattleAction) -> Node2D:
 func _on_timing_press() -> void:
 	_timing_input = true
 
-func _timing_check(target: Battler) -> String:
+func _timing_check(target: Battler, dodge := false) -> String:
 	if not is_instance_valid(target):
 		return "miss"
+	var spin := SPIN_TIME
+	var perf_win := PERFECT_WINDOW 
+	if dodge and target.defending:
+		perf_win *= 1.5
+	var perf_w := perf_win / spin * TAU
 	var start_angle := -PI / 2.0
 	var target_angle := start_angle + TAU * HIT_AT
-	var good_w := GOOD_WINDOW / SPIN_TIME * TAU
-	var perf_w := PERFECT_WINDOW / SPIN_TIME * TAU
 	var radius := 40.0
 	
 	var ring := Control.new()
@@ -384,7 +403,6 @@ func _timing_check(target: Battler) -> String:
 		var dir := Vector2.from_angle(ang)
 		ring.draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, 0.3))
 		ring.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(1, 1, 1, 0.35), 2.0, true)
-		ring.draw_arc(Vector2.ZERO, radius, target_angle - good_w, target_angle + good_w, 16, Color(1, 0.85, 0.3, 0.55), 5.0, true)
 		ring.draw_arc(Vector2.ZERO, radius, target_angle - perf_w, target_angle + perf_w, 12, Color(1, 0.95, 0.6), 7.0, true)
 		if p > 0.0:
 			for i in 8:
@@ -403,32 +421,33 @@ func _timing_check(target: Battler) -> String:
 	
 	await get_tree().create_timer(0.25).timeout
 	_timing_input = false
-	_timing_pressed.connect(_on_timing_press)
+	if not _timing_pressed.is_connected(_on_timing_press):
+		_timing_pressed.connect(_on_timing_press)
 	
-	var hit_time := SPIN_TIME * HIT_AT
+	var hit_time := spin * HIT_AT
 	var t := 0.0
-	while t < hit_time + GOOD_WINDOW and not _timing_input:
+	while t < hit_time + perf_win and not _timing_input:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		ring.set_meta("p", t / SPIN_TIME)
+		ring.set_meta("p", t / spin)
 		ring.queue_redraw()
-	_timing_pressed.disconnect(_on_timing_press)
+	if _timing_pressed.is_connected(_on_timing_press):
+		_timing_pressed.disconnect(_on_timing_press)
 	
 	var result := "miss"
 	if _timing_input:
 		var off := absf(t - hit_time)
-		if off <= PERFECT_WINDOW:
+		if off <= perf_win:
 			result = "perfect"
-		elif off <= GOOD_WINDOW:
-			result = "good"
 			
-	ring.set_meta("c", {"perfect": Color(1, 0.9, 0.4), "good": Color.WHITE, "miss": Color(1, 0.4, 0.4)}[result])
+	ring.set_meta("c", Color(1, 0.9, 0.4) if result == "perfect" else Color(1, 0.4, 0.4))
 	ring.queue_redraw()
-	if result == "perfect":
+	if result == "perfect" and not dodge:
 		_shake(10.0, 0.25)
 		Audio.play("levelup")
 		ring.scale = Vector2.ONE * 1.25
-	_callout(target, {"perfect": "Perfect!", "good": "Good", "miss": "Miss"}[result])
+	var words: Dictionary = {"perfect": "Dodge!", "miss": "Hit"} if dodge else {"perfect": "Perfect!", "miss": "Miss"}
+	_callout(target, words[result])
 	await get_tree().create_timer(0.2).timeout
 	
 	var out := create_tween().set_parallel()
@@ -436,6 +455,18 @@ func _timing_check(target: Battler) -> String:
 	out.tween_property(ring, "scale", Vector2.ONE * 1.4, 0.15)
 	out.chain().tween_callback(ring.queue_free)
 	return result
+	
+func _dodge_check(target: Battler) -> bool:
+	if not target.is_player:
+		return false
+	return (await _timing_check(target, true)) == "perfect"
+	
+func _dodge_hop(target: Battler) -> void:
+	var home := target.position
+	var tw := create_tween()
+	tw.tween_property(target, "position", home + Vector2(40, -20), 0.1)
+	tw.tween_property(target, "position", home, 0.2)
+	await tw.finished
 	
 # --- Hit feedback --------------------------------------------------------------
 
