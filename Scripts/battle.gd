@@ -248,6 +248,18 @@ func _player_turn(actor: Battler) -> void:
 			actor.set_defending(true)
 			await get_tree().create_timer(0.5).timeout
 		"skill": await _use_skill(actor, choice[1], choice[2])
+		"item": await _use_taiyaki(actor, choice[1])
+		
+func _use_taiyaki(actor: Battler, target: Battler) -> void:
+	Game.taiyaki -= 1
+	actor.play_anim("defend")
+	await get_tree().create_timer(0.3).timeout
+	target.heal(int(target.stats.max_hp * Game.TAIYAKI_HEAL))
+	if target.stats == Game.party[0]:
+		Game.set_crack(Game.crack_for(target.hp, target.stats.max_hp))
+	_callout(target, "Yum!")
+	await get_tree().create_timer(0.6).timeout
+	actor.play_anim("idle")
 
 func _enemy_turn(actor: Battler) -> void:
 	var targets := party.filter(func(p): return p.is_alive())
@@ -522,6 +534,9 @@ func _end_battle(won: bool) -> void:
 	var fallen: Array[String] = []
 	if won:
 		Audio.play("victory")
+		if randf() < 0.4:
+			Game.taiyaki += 1
+			_callout(party[0], "+1 Taiyaki")
 		for e in enemies:
 			total_xp += e.stats.xp_reward
 		for p in party:

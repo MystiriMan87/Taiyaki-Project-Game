@@ -14,6 +14,8 @@ var skills_button: Button
 var skill_buttons: Array[Button] = []
 var allies: Array = []
 var target_pool: Array = []
+var item_button: Button
+var pending_item := false
 
 const SKILL_COLUMNS := 2
 var skill_grid: GridContainer
@@ -25,11 +27,17 @@ func _ready() -> void:
 	move_child(mp_label, 0)
 	skills_button = Button.new()
 	skills_button.text = "Skills"
+
 	add_child(skills_button)
 	move_child(skills_button, $AttackButton.get_index() + 1)
+	
+	item_button = Button.new()
+	add_child(item_button)
+	move_child(item_button, skills_button.get_index() + 1)
 
 	$AttackButton.pressed.connect(_on_attack)
 	skills_button.pressed.connect(_on_skills)
+	item_button.pressed.connect(_on_item)
 	$DefendButton.pressed.connect(func(): _finish(["defend", null]))
 
 	cursor = Polygon2D.new()
@@ -56,6 +64,9 @@ func open(a: Battler, living_enemies: Array, living_allies: Array = []) -> void:
 	pending_action = null
 	mp_label.text = "%s  Lv %d   MP %d/%d" % [a.stats.display_name, Game.get_level(a.stats), a.mp, a.stats.max_mp]
 	skills_button.disabled = a.stats.actions.is_empty()
+	pending_item = false
+	item_button.text = "Taiyaki (%d)" % Game.taiyaki
+	item_button.disabled = Game.taiyaki <= 0
 	_show_main()
 	show()
 	$AttackButton.grab_focus()
@@ -67,6 +78,8 @@ func _show_main() -> void:
 	_clear_skill_buttons()
 	$AttackButton.show()
 	skills_button.show()
+	skills_button.show()
+	item_button.show()
 	$DefendButton.show()
 	$AttackButton.grab_focus()
 
@@ -75,6 +88,7 @@ func _on_skills() -> void:
 	in_skills = true
 	$AttackButton.hide()
 	skills_button.hide()
+	item_button.hide()
 	$DefendButton.hide()
 	
 	skill_grid = GridContainer.new()
@@ -129,6 +143,11 @@ func _clear_skill_buttons() -> void:
 		skill_grid.queue_free()
 		skill_grid = null
 	skill_buttons.clear()
+	
+func _on_item() -> void:
+	pending_action = null
+	pending_item = true
+	_begin_targeting(allies)
 
 # --- Targeting ----------------------------------------------------------
 
@@ -154,8 +173,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var target = target_pool[target_index]
 			_clear_cursor()
 			targeting = false
-			if pending_action:
-				_finish(["skill", pending_action, [target]])
+			if pending_item:
+				pending_item = false
+				_finish(["item", target])
+			elif pending_action:
+				_finish(["skill", pending_action,  [target]])
 			else:
 				_finish(["attack", target])
 		elif event.is_action_pressed("ui_cancel"):
@@ -163,6 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			targeting = false
 			var was_skill := pending_action != null
 			pending_action = null
+			pending_item = false
 			show()
 			if was_skill and skill_grid != null:
 				_focus_grid()

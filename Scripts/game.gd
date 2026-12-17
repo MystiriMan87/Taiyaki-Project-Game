@@ -15,6 +15,9 @@ var crack := 0.0
 var _crack_mat: ShaderMaterial
 var _crack_tween: Tween
 
+var taiyaki := 3
+const TAIYAKI_HEAL := 0.4
+
 var overworld: Node
 var party: Array[CharacterStats] = []
 var party_hp: Dictionary = {}
